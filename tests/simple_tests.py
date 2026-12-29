@@ -159,6 +159,37 @@ def bar():
         result = _simple.compile(checks)
         self.assertTrue(".exit()" in result)
 
+    def test_double_quotes(self):
+        checks = yaml.safe_load(\
+"""checks:
+  bar:
+    - run: python3 foo.py "baz qux"
+      stdin: say "hi"
+      stdout: said \\"hi\\"
+""")["checks"]
+
+        expectation = \
+"""import check50
+
+@check50.check()
+def bar():
+    \"\"\"bar\"\"\"
+    check50.run("python3 foo.py \\"baz qux\\"").stdin("say \\"hi\\"", prompt=False).stdout("said \\"hi\\"", regex=False).exit()"""
+
+        result = _simple.compile(checks)
+        self.assertEqual(result, expectation)
+        compile(result, "__init__.py", "exec")
+
+    def test_missing_run(self):
+        checks = yaml.safe_load(\
+"""checks:
+  bar:
+    - stdout: baz
+""")["checks"]
+
+        with self.assertRaisesRegex(_simple.MissingCommand, "Missing run in check bar"):
+            _simple.compile(checks)
+
 
 if __name__ == "__main__":
     unittest.main()
