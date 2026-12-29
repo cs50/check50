@@ -437,6 +437,16 @@ class TestTarget(Base):
         self.assertEqual(output["results"][1]["name"], "exists5")
 
 
+    def test_unknown_target(self):
+        open("foo.py", "w").close()
+
+        pexpect.run(f"check50 --dev -o json --output-file foo.json --target foo -- {CHECKS_DIRECTORY}/target")
+        with open("foo.json", "r") as f:
+            output = json.load(f)
+
+        self.assertEqual(output["error"]["value"], "Unknown check: foo")
+
+
 class TestRemoteException(Base):
     def test_no_traceback(self):
         # Check that bar (part of traceback) is not shown
