@@ -16,22 +16,27 @@ def compile(checks):
     return "\n\n".join(out)
 
 
+def _escape_quotes(arg):
+    """Escape double quotes that are not already escaped."""
+    return re.sub(r'(?<!\\)((?:\\\\)*)"', r'\1\\"', arg)
+
+
 def _run(arg):
-    return f'.run("{arg}")'
+    return f'.run("{_escape_quotes(str(arg))}")'
 
 
 def _stdin(arg):
     if isinstance(arg, list):
         arg = r"\n".join(str(a) for a in arg)
 
-    arg = str(arg).replace("\n", r"\n").replace("\t", r"\t").replace('"', '\"')
+    arg = _escape_quotes(str(arg).replace("\n", r"\n").replace("\t", r"\t"))
     return f'.stdin("{arg}", prompt=False)'
 
 
 def _stdout(arg):
     if isinstance(arg, list):
         arg = r"\n".join(str(a) for a in arg)
-    arg = str(arg).replace("\n", r"\n").replace("\t", r"\t").replace('"', '\"')
+    arg = _escape_quotes(str(arg).replace("\n", r"\n").replace("\t", r"\t"))
     return f'.stdout("{arg}", regex=False)'
 
 
@@ -95,7 +100,7 @@ def _validate(name, run):
 
     for required_command in ["run"]:
         if required_command not in run:
-            raise MissingCommand(_("Missing {} in check {}").format(required_name, name))
+            raise MissingCommand(_("Missing {} in check {}").format(required_command, name))
 
 
 class CompileError(Exception):
