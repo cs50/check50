@@ -1,9 +1,11 @@
 import unittest
+import io
 import sys
 import shutil
 import os
 import tempfile
 import pathlib
+import xml.etree.ElementTree as ET
 import check50
 import check50.c
 import check50.internal
@@ -77,6 +79,36 @@ class TestValgrind(Base):
             with check50.internal.register:
                 check50.c.valgrind("./leak").exit()
         check50.internal.check_running = False
+
+class TestCheckValgrind(unittest.TestCase):
+    """Test how valgrind's XML is read, for which neither clang nor valgrind needs to be installed."""
+
+    ERROR = ("<error><kind>Leak_DefinitelyLost</kind>"
+             "<xwhat><text>4 bytes in 1 blocks are definitely lost in loss record 1 of 1</text></xwhat></error>")
+
+    # Valgrind 3.27 always closes <still_reachable> once, but 3.26.0 doesn't close it if nothing is
+    # still reachable or, with only the first of its two upstream fixes, closes it twice otherwise
+    SUMMARIES = ["", *(f"<leak_summary>\n<still_reachable>{'</still_reachable>' * n}\n</leak_summary>" for n in range(3))]
+
+    def check(self, xml):
+        check50._log.clear()
+        check50.c._check_valgrind(io.BytesIO(xml.encode()))
+
+    def test_leak(self):
+        for summary in self.SUMMARIES:
+            with self.subTest(summary):
+                with self.assertRaises(check50.Failure):
+                    self.check(f"<valgrindoutput>{self.ERROR}{summary}</valgrindoutput>")
+                self.assertIn("\t4 bytes in 1 blocks are definitely lost in loss record 1 of 1", check50._log)
+
+    def test_no_leak(self):
+        for summary in self.SUMMARIES:
+            with self.subTest(summary):
+                self.check(f"<valgrindoutput>{summary}</valgrindoutput>")
+
+    def test_incomplete(self):
+        with self.assertRaises(ET.ParseError):
+            self.check(f"<valgrindoutput>{self.ERROR}")
 
 
 if __name__ == "__main__":
