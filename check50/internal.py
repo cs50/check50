@@ -75,16 +75,20 @@ class Register:
             f()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        # Only run 'afters' when check has passed
-        if exc_type is not None:
-            return
+        try:
+            # Only run 'afters' when check has passed
+            if exc_type is not None:
+                return
 
-        # Run and remove all checks registered to run after a single check
-        while self._after_checks:
-            self._after_checks.pop()()
+            # Run and remove all checks registered to run after a single check
+            while self._after_checks:
+                self._after_checks.pop()()
 
-        for f in self._after_everies:
-            f()
+            for f in self._after_everies:
+                f()
+        finally:
+            # Forget any that didn't run, lest they run after the next check in this process
+            self._after_checks.clear()
 
 
 #: Sole instance of the :class:`check50.internal.Register` class
