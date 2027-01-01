@@ -19,6 +19,21 @@ class TestRegisterAfterCheck(unittest.TestCase):
         self.assertEqual(l, ["foo"])
         check50.internal.check_running = False
 
+    def test_after_failed_check(self):
+        check50.internal.check_running = True
+        l = []
+        with self.assertRaises(check50.Failure):
+            with check50.internal.register:
+                check50.internal.register.after_check(lambda : l.append("foo"))
+                raise check50.Failure("bar")
+
+        # Must not run after the next check in the same process
+        with check50.internal.register:
+            pass
+
+        self.assertEqual(l, [])
+        check50.internal.check_running = False
+
 class TestRegisterAfterEvery(unittest.TestCase):
     def test_after_every(self):
         l = []

@@ -108,8 +108,10 @@ def _check_valgrind(xml_file):
     """Log and report any errors encountered by valgrind."""
     log(_("checking for valgrind errors..."))
 
-    # Load XML file created by valgrind
-    xml = ET.ElementTree(file=xml_file)
+    # Load XML file created by valgrind, but without the leak summary, which isn't used below. If memory
+    # was lost but none is still reachable, valgrind 3.26.0 (in Ubuntu 26.04) doesn't write it as valid XML
+    # https://bugs.kde.org/show_bug.cgi?id=514613
+    xml = ET.fromstring(re.sub(rb"<leak_summary>.*?</leak_summary>", b"", xml_file.read(), flags=re.DOTALL))
 
     # Ensure that we don't get duplicate error messages.
     reported = set()

@@ -9,6 +9,12 @@ jobs:
         with:
           python-version: "3.15"
 
+      # Or else the tests of check50.c.valgrind are skipped
+      - name: Install valgrind
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes valgrind
+
       - name: Run tests
         run: |
           pip install babel flask
